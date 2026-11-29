@@ -1,8 +1,8 @@
 # Weekly Audit Report
 
-**Generated:** Sun Nov 22 02:02:53 UTC 2026
+**Generated:** Sun Nov 29 02:02:44 UTC 2026
 **Project:** machine-rites
-**Period:** 2026-11-15 to 2026-11-22
+**Period:** 2026-11-22 to 2026-11-29
 
 ## Executive Summary
 
