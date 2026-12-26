@@ -1,63 +1,23 @@
-name: CI
-
+name: ci
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
-  workflow_dispatch:
-
 permissions:
   contents: read
-  pull-requests: write
-
 jobs:
-  validate-dotfiles:
-    name: Validate dotfiles
-    runs-on: ubuntu-latest
-    
+  check:
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
-      
-      - name: Install chezmoi
-        run: |
-          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-      
-      - name: Validate chezmoi
-        run: |
-          test -d ".chezmoi" || { echo "::error::.chezmoi source dir not found"; exit 1; }
-          chezmoi --source ./.chezmoi apply --dry-run
-      
-      - name: ShellCheck
-        uses: ludeeus/action-shellcheck@2.0.0
-        with:
-          scandir: .
-          check_together: "yes"
-          severity: warning
-      
-      - name: Run pre-commit
-        uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd  # v3.0.1
-        with:
-          extra_args: --all-files
-        env:
-          SKIP: no-commit-to-branch
-  
-  gitleaks:
-    name: Security scan
-    runs-on: ubuntu-latest
-    
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+      - name: Lint and load the dotfiles
+        run: tests/check.sh
+  secrets:
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6
         with:
           fetch-depth: 0
-      
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: true
-        with:
-          args: --no-banner --redact
