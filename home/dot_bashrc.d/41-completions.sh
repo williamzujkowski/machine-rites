@@ -26,9 +26,11 @@ for f in /usr/share/bash-completion/completions/docker \
   [[ -f $f ]] && . "$f"
 done
 
-# terraform (only install if not already present)
+# terraform: resolved on PATH at each Tab, so it follows mise version
+# changes. Never `terraform -install-autocomplete`: that appends a
+# version-pinned `complete -C` line to ~/.bashrc, which chezmoi then reverts.
 if command -v terraform >/dev/null 2>&1; then
-  complete -p terraform &>/dev/null || terraform -install-autocomplete &>/dev/null || true
+  complete -C terraform terraform
 fi
 
 # aws
