@@ -73,6 +73,7 @@ _machine_spirit_pad_line() {
   printf '%b%s%b%b%s%b%s%b\n' "$bcol" "$bar" "$rst" "$content" "$spaces" "$bcol" "$bar" "$rst"
 }
 
+# shellcheck disable=SC2120  # Public interactive command accepts optional flags.
 machine-spirit() {
   local mode="auto"
   case "${1:-}" in
