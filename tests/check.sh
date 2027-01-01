@@ -29,8 +29,14 @@ out=$(env -i HOME="$home" PATH="$home/stub-bin:/usr/bin:/bin" TERM=dumb bash --n
 echo "$out" | tail -3
 echo "$out" | grep -q "LOADED-0"
 if echo "$out" | grep -qiE "command not found|syntax error|unbound variable"; then echo "errors while loading" >&2; exit 1; fi
+if echo "$out" | grep -q "ADEPTUS MECHANICUS"; then echo "machine-spirit printed under TERM=dumb" >&2; exit 1; fi
 if ! cmp -s home/dot_bashrc "$home/.bashrc"; then echo "loading the shell changed ~/.bashrc" >&2; exit 1; fi
 echo "$out" | grep -qxF "complete -C 'terraform' terraform" || { echo "terraform completion is not resolved on PATH" >&2; exit 1; }
+# Exercise the Machine Spirit greeting explicitly in a clean empty HOME.
+ms_out=$(env -i HOME="$home" PATH="/usr/bin:/bin" TERM=xterm-256color NO_COLOR=1 COLUMNS=100 bash --norc --noprofile -ic 'source "$HOME/.bashrc"; machine-spirit --full; echo "---"; machine-spirit --compact; echo "---"; machine-spirit --litany' 2>&1)
+if echo "$ms_out" | grep -qiE "command not found|syntax error|unbound variable"; then echo "errors in machine-spirit" >&2; exit 1; fi
+echo "$ms_out" | grep -q "MACHINE-RITES" || { echo "machine-spirit missing MACHINE-RITES header" >&2; exit 1; }
+echo "$ms_out" | grep -q "SPIRIT" || { echo "machine-spirit missing SPIRIT status" >&2; exit 1; }
 # 35-ssh.sh starts an agent when none answers; stop exactly that one.
 if [ -r "$home/.local/state/ssh/agent.env" ]; then
   pid=$(sed -n "s/^export SSH_AGENT_PID='\([0-9]*\)'$/\1/p" "$home/.local/state/ssh/agent.env")

@@ -48,6 +48,7 @@ Earlier versions of this repository carried bootstrap scripts, package installer
 | Persistent SSH agent reuse | Shares one `ssh-agent` across terminals while preserving an existing desktop session's agent. |
 | Starship prompt with fallback | Loads a custom Starship layout when installed and falls back to a Git-aware Bash prompt otherwise. |
 | Machine-local override isolation | Creates a private `~/.bashrc.d/99-local.sh` once and never overwrites it on subsequent applies. |
+| Machine Spirit terminal greeting | Displays a pure-Bash 40k cog-skull, live host telemetry, and rotating bureaucratic litanies on interactive TTYs (with compact, ASCII, and `NO_COLOR` fallbacks). |
 | Clean-room CI verification | Lints every snippet with `bash -n` and ShellCheck, then proves startup succeeds in an empty `HOME`. |
 
 ---
@@ -78,11 +79,13 @@ flowchart TB
     S3 --> S4["50-55<br/>Starship / Git prompt fallback"]
     S4 --> S5["60-65<br/>Aliases & hstr history"]
     S5 --> Local
+    Local --> Spirit["z0-machine-spirit.sh<br/>40k cog-skull + telemetry + litany"]
 
     S2 -.->|"optional"| ExtSec["pass / ~/.config/secrets.env"]
     S2 -.->|"state"| AgentState[("~/.local/state/ssh/agent.env")]
     S4 -.->|"reads"| StarshipCfg
     S3 -.->|"dynamic PATH"| ExtTools["uv, gh, kubectl, terraform, aws, ..."]
+    Spirit -.->|"reads"| ProcFS["/proc/uptime, /proc/loadavg, /proc/meminfo"]
 ```
 
 State is minimal and stays in XDG paths: `35-ssh.sh` persists the active socket in `~/.local/state/ssh/agent.env`, and `create_private_99-local.sh` seeds `~/.bashrc.d/99-local.sh` once for host-specific settings. Every external integration is optional and guarded with `command -v` or file-existence checks, so the shell boots cleanly even on a bare container or fresh VM. Keeping `~/.bashrc` immutable prevents drift — for example, `41-completions.sh` resolves `terraform` dynamically on `PATH` instead of letting `terraform -install-autocomplete` append a version-pinned line that `chezmoi` would revert.
@@ -128,6 +131,7 @@ machine-rites/
 | `~/.bashrc.d/60-aliases.sh` | Listing, Git, navigation, safety (`-i`), and `dotfiles-diff`/`dotfiles-apply` aliases |
 | `~/.bashrc.d/65-hstr.sh` | Appends `ignorespace` to `HISTCONTROL`, syncs history, binds `Ctrl-r` to `hstr` |
 | `~/.bashrc.d/99-local.sh` | Created once (`0600`), never overwritten: machine-specific overrides |
+| `~/.bashrc.d/z0-machine-spirit.sh` | Pure-Bash 40k cog-skull greeting, host telemetry, dynamic spirit mood, and `machine-spirit` command |
 | `~/.config/starship.toml` | Prompt layout for Git, languages, cloud/infra contexts, duration, battery, and status |
 
 ---
@@ -151,6 +155,16 @@ chezmoi apply    # apply updates
 ```
 
 > `chezmoi` replaces `~/.bashrc` and `~/.profile` whole. Lines appended by third-party installers will be removed on the next apply — put machine-specific exports or aliases in `~/.bashrc.d/99-local.sh`.
+
+Summon the Machine Spirit greeting anytime with:
+
+```bash
+machine-spirit             # auto-selects full or compact layout
+machine-spirit --full      # Opus Mechanicus cog-skull + Cogitator readout
+machine-spirit --compact   # condensed box for narrow panes
+machine-spirit --litany    # single bureaucratic quote
+machine-spirit --all       # print all 18 litanies
+```
 
 ### Clone locally for editing
 
@@ -181,6 +195,11 @@ This runs `bash -n` and `shellcheck -s bash --severity=warning` on every shell f
 | `STARSHIP_CONFIG` | no | `~/.config/starship.toml` | Path passed to Starship in `55-starship.sh` |
 | `EDITOR` / `VISUAL` | no | `vim` / `$EDITOR` | Default editors exported by `45-devtools.sh` |
 | `~/.bashrc.d/99-local.sh` | no | created once (`0600`) | Untracked, machine-specific overrides never overwritten by `chezmoi apply` |
+| `MACHINE_SPIRIT_QUIET` | no | `0` | Set to `1` (e.g., in `99-local.sh`) to suppress auto-display while keeping the `machine-spirit` command |
+| `MACHINE_SPIRIT_ENABLE` | no | `1` | Set to `0` to disable auto-display on shell startup |
+| `MACHINE_SPIRIT_MODE` | no | `auto` | `auto` (`full` when `COLUMNS >= 80`, else `compact`), `full`, or `compact` |
+| `MACHINE_SPIRIT_ASCII` | no | `0` | Set to `1` to force pure-ASCII box and cog-skull art (auto-enabled on non-UTF-8 locales) |
+| `MACHINE_SPIRIT_NO_COLOR` / `NO_COLOR` | no | unset | Set to `1` / non-empty to disable ANSI color escapes |
 | `~/.config/secrets.env` | no | absent | Legacy plaintext `KEY=value` fallback (`chmod 600` enforced on read when present) |
 | `~/.local/state/ssh/agent.env` | no | generated on demand | Stores `SSH_AUTH_SOCK` (and `SSH_AGENT_PID` when started by `35-ssh.sh`) |
 
